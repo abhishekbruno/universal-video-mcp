@@ -36,11 +36,23 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+      - name: Print sanitized environment diagnostics
+        run: node -e "const cp=require('node:child_process'),fs=require('node:fs'),p=require('node:path');const isWin=process.platform==='win32';const npmCmd=isWin?'npm.cmd':'npm';let npmVer='unknown';try{npmVer=cp.execFileSync(npmCmd,['--version'],{encoding:'utf8',shell:isWin}).trim()}catch{};let py='unavailable';for(const cmd of (isWin?['python','py']:['python3','python'])){try{const v=cp.execFileSync(cmd,['--version'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});py='available ('+(v.trim().split(/\r?\n/)[0]||'detected')+')';break}catch{}};const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));console.log(['os: '+process.platform,'arch: '+process.arch,'node: '+process.version,'npm: '+npmVer,'python: '+py,'cwdBasename: '+p.basename(process.cwd()),'packageVersion: '+pkg.version].join('\n'));"
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm audit --omit=dev
       - name: Package and verify isolated global installation
         run: node .github/workflows/verify-package.mjs
+      - name: Capture sanitized failure diagnostics
+        if: failure()
+        run: node -e "const cp=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),p=require('node:path');const isWin=process.platform==='win32';const npmCmd=isWin?'npm.cmd':'npm';let npmVer='unknown';try{npmVer=cp.execFileSync(npmCmd,['--version'],{encoding:'utf8',shell:isWin}).trim()}catch{};let py='unavailable';for(const cmd of (isWin?['python','py']:['python3','python'])){try{const v=cp.execFileSync(cmd,['--version'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});py='available ('+(v.trim().split(/\r?\n/)[0]||'detected')+')';break}catch{}};const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const tempDir=process.env.RUNNER_TEMP||os.tmpdir();const lines=['os: '+process.platform,'arch: '+process.arch,'node: '+process.version,'npm: '+npmVer,'python: '+py,'cwdBasename: '+p.basename(process.cwd()),'packageVersion: '+pkg.version];const failLog=p.join(tempDir,'uvmc-ci-failure.log');if(fs.existsSync(failLog)){lines.push('--- verify-package failure ---',fs.readFileSync(failLog,'utf8').trim());}fs.writeFileSync(p.join(tempDir,'ci-diagnostics.txt'),lines.join('\n')+'\n',{encoding:'utf8',mode:0o600});"
+      - name: Upload sanitized failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-${{ matrix.os }}-node${{ matrix.node-version }}
+          path: ${{ runner.temp }}/ci-diagnostics.txt
+          retention-days: 7
 
   premiere-dependency-audit:
     runs-on: windows-latest
