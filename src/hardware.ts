@@ -612,7 +612,10 @@ export async function discoverHardwareCapabilities(options: HardwareDiscoveryOpt
   const cpuVendor = classifyCpuVendor(cpuModelHint, arch, nodePlatform);
 
   const totalBytes = Math.max(0, options.totalMemoryBytes ?? os.totalmem());
-  const freeBytes = Math.max(0, options.freeMemoryBytes ?? os.freemem());
+  const probedFreeBytes = options.freeMemoryBytes === undefined && adapter.probeAvailableMemoryBytes
+    ? await adapter.probeAvailableMemoryBytes(options.exec)
+    : null;
+  const freeBytes = Math.max(0, options.freeMemoryBytes ?? (probedFreeBytes !== null ? Math.min(totalBytes, probedFreeBytes) : os.freemem()));
   const totalMB = bytesToMB(totalBytes) ?? 0;
   const availableMB = bytesToMB(freeBytes) ?? 0;
   const memoryTier = classifyMemoryTier(totalMB);

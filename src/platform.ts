@@ -78,6 +78,7 @@ export interface PlatformAdapter {
   probeGraphicsDevices(exec?: ExecFn): Promise<RawGpuProbeEntry[]>;
   probeVirtualization(exec?: ExecFn): Promise<VirtualizationProbe>;
   probeHardwareSnapshot?(exec?: ExecFn): Promise<{ graphics: RawGpuProbeEntry[]; virtualization: VirtualizationProbe }>;
+  probeAvailableMemoryBytes?(exec?: ExecFn): Promise<number | null>;
   probeStorage(targetPath?: string): Promise<StorageProbe>;
 }
 
@@ -594,6 +595,26 @@ export function createMacOSAdapter(): PlatformAdapter {
         return { virtualized: false, kind: "unknown" };
       } catch {
         return { virtualized: false, kind: "unknown" };
+      }
+    },
+    async probeAvailableMemoryBytes(exec?: ExecFn): Promise<number | null> {
+      try {
+        const { stdout } = await runExec(exec, "vm_stat", [], 3000);
+        const pageSizeMatch = stdout.match(/page size of (\d+) bytes/i);
+        const pageSize = pageSizeMatch ? Number(pageSizeMatch[1]) : 4096;
+        if (!Number.isFinite(pageSize) || pageSize <= 0) return null;
+        let pages = 0;
+        let matched = false;
+        for (const label of ["Pages free", "Pages inactive", "Pages speculative", "Pages purgeable"]) {
+          const m = stdout.match(new RegExp(`${label}:\\s*(\\d+)`, "i"));
+          if (m) {
+            pages += Number(m[1]);
+            matched = true;
+          }
+        }
+        return matched ? pages * pageSize : null;
+      } catch {
+        return null;
       }
     },
     probeStorage: defaultProbeStorage,
