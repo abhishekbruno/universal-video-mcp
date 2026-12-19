@@ -15,24 +15,30 @@ flowchart LR
   S --> F[DaVinci Resolve project]
 ```
 
-## Get started
+## Install the bridge and connect it to Codex
 
-Managed setup requires Windows x64, Node.js 22 or 24 with npm, Python 3.12 x64, and both pinned upstream ZIPs. Install the editor you intend to use through its vendor and keep a disposable project ready. See [Installation](INSTALLATION.md) for the exact archive names, local npm installation, source builds, update, repair and removal.
-
-From the source checkout:
+1. **Prepare Windows.** Use Windows x64, Node.js 22 or 24 with npm, and Python 3.12 x64 with the Windows Python launcher. Install the video editor you intend to use through its vendor. See [Compatibility](COMPATIBILITY.md) for connector and edition requirements.
+2. **Put the two pinned source ZIPs in one folder.** Setup expects `Adobe_Premiere_Pro_MCP-main.zip` and `davinci-resolve-mcp-main.zip`. Your copies must match the hashes in the [source manifest](third-party/provenance.json). Replace `C:/path/to/archives` below with the folder containing the ZIPs.
+3. **Clone, build and register.** Install and sign in to Codex first, then run these commands in PowerShell:
 
 ```powershell
+git clone https://github.com/abhishekbruno/universal-video-mcp.git
+cd universal-video-mcp
 npm ci --ignore-scripts
 npm test
-node dist/cli.js setup --archives C:/path/to/archives --client antigravity
+node dist/cli.js setup --archives "C:/path/to/archives" --client codex
 node dist/cli.js doctor
+codex mcp list
 ```
 
-Use `--client codex` for Codex. Claude Code and Gemini CLI are documented in the [compatibility table](COMPATIBILITY.md). Keep one Gateway registration per client. This project has no public npm package.
+4. **Open the editor and a disposable project.** Follow [Quickstart](QUICKSTART.md) for the Premiere connector approval or Resolve Studio local scripting setting. Keep the source checkout in place because Codex stores its absolute path.
+5. **Open a fresh Codex session.** Check that `codex mcp list` includes `universal-video-mcp`. If you already had Codex open during setup, restart it before testing. Ask: “Use Universal Video MCP to inspect my currently open video project. Tell me which editor and project you found.” Compare the response with the editor before approving an edit. Registration verifies the configuration. A successful project inspection verifies the editor connection.
 
-## First connection
+### Connect a different agent
 
-Follow the editor-specific steps in [Quickstart](QUICKSTART.md), approve the connector and client permissions in the relevant applications, and start with “Inspect my currently open video project.” Verify the reported project before authorizing any edits.
+For Antigravity, change `--client codex` to `--client antigravity`, then reload Antigravity and check its MCP server list. For Claude Code or Gemini CLI, use `--client claude-code` or `--client gemini`. Run Claude Code setup from the directory where its project-scoped registration should live. For another MCP-capable agent, register one STDIO server with the absolute path to `node.exe` as its command and the absolute path to this checkout's `dist/cli.js` as its sole argument. The gateway starts the private editor backends as needed. See [Installation](INSTALLATION.md) for local npm packaging, repair and removal. This project has no public npm package.
+
+### Try a prompt
 
 | Example instruction | Preview status |
 |---|---|
