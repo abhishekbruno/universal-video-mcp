@@ -6,6 +6,8 @@
       "branch": "main",
       "commit": "66931f5eb0481dcb36633adaa244e8b9114874d0",
       "archiveSha256": "e2c17fa60178c896a717958398bc53f661fb65aa6f8ed70c4030ec52a61f4911",
+      "pinnedArchiveUrl": "https://codeload.github.com/hetpatel-11/Adobe_Premiere_Pro_MCP/zip/66931f5eb0481dcb36633adaa244e8b9114874d0",
+      "pinnedArchiveSha256": "de0fae5647b3926cc2cc7f0eae749925a23a582e418201ba8b523f9e23794de9",
       "license": "MIT",
       "use": "External backend contract reference"
     },
@@ -14,6 +16,8 @@
       "branch": "main",
       "commit": "e2de84ed5354113c731495b90b2da96831beb469",
       "archiveSha256": "64ac232094843da0d38ba7ddc0e042bf03d70e1ce9c8def50ae6e75cc472e4d2",
+      "pinnedArchiveUrl": "https://codeload.github.com/samuelgursky/davinci-resolve-mcp/zip/e2de84ed5354113c731495b90b2da96831beb469",
+      "pinnedArchiveSha256": "21319c656d05e3d4e83bff3d5917c7ffebdf665e3dcdf8ec3a20272ebebae3f4",
       "license": "MIT",
       "use": "External backend contract reference"
     }

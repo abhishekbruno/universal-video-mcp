@@ -7,7 +7,7 @@ Use Windows x64 with Node.js 22 or 24, npm and the Python 3.12 x64 Windows launc
 - Adobe_Premiere_Pro_MCP-main.zip
 - davinci-resolve-mcp-main.zip
 
-Use the exact archives in [provenance](third-party/provenance.json). A fresh download from a moving main branch may have a different digest. The installer prepares both private MCP backends and keeps the selected editor installation separate.
+Use the exact archives in [provenance](third-party/provenance.json) or run the pinned download commands in the [README](README.md#install-the-bridge-and-connect-it-to-codex). Keep the filenames shown above when saving the downloads. The installer prepares both private MCP backends and keeps the selected editor installation separate.
 
 ## Windows preview ZIP
 

@@ -18,15 +18,19 @@ flowchart LR
 ## Install the bridge and connect it to Codex
 
 1. **Prepare Windows.** Use Windows x64, Node.js 22 or 24 with npm, and Python 3.12 x64 with the Windows Python launcher. Install the video editor you intend to use through its vendor. See [Compatibility](COMPATIBILITY.md) for connector and edition requirements.
-2. **Put the two pinned source ZIPs in one folder.** Setup expects `Adobe_Premiere_Pro_MCP-main.zip` and `davinci-resolve-mcp-main.zip`. Your copies must match the hashes in the [source manifest](third-party/provenance.json). Replace `C:/path/to/archives` below with the folder containing the ZIPs.
-3. **Clone, build and register.** Install and sign in to Codex first, then run these commands in PowerShell:
+2. **Clone, download and build.** Run the PowerShell commands below to download both upstream ZIPs at the verified revisions. Setup checks both downloads against the [source manifest](third-party/provenance.json).
+3. **Register the gateway.** Install and sign in to Codex first. The final three commands install the backends, register the gateway, and check the registration.
 
 ```powershell
 git clone https://github.com/abhishekbruno/universal-video-mcp.git
 cd universal-video-mcp
+$archives = Join-Path (Get-Location) ".audit/archives"
+New-Item -ItemType Directory -Force $archives | Out-Null
+Invoke-WebRequest "https://codeload.github.com/hetpatel-11/Adobe_Premiere_Pro_MCP/zip/66931f5eb0481dcb36633adaa244e8b9114874d0" -OutFile (Join-Path $archives "Adobe_Premiere_Pro_MCP-main.zip")
+Invoke-WebRequest "https://codeload.github.com/samuelgursky/davinci-resolve-mcp/zip/e2de84ed5354113c731495b90b2da96831beb469" -OutFile (Join-Path $archives "davinci-resolve-mcp-main.zip")
 npm ci --ignore-scripts
 npm test
-node dist/cli.js setup --archives "C:/path/to/archives" --client codex
+node dist/cli.js setup --archives $archives --client codex
 node dist/cli.js doctor
 codex mcp list
 ```

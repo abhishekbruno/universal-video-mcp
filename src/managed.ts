@@ -12,8 +12,10 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const run = promisify(execFile);
 const resources = fileURLToPath(new URL("../runtime/", import.meta.url));
 const archives = [
-  ["Adobe_Premiere_Pro_MCP-main.zip", "e2c17fa60178c896a717958398bc53f661fb65aa6f8ed70c4030ec52a61f4911"],
-  ["davinci-resolve-mcp-main.zip", "64ac232094843da0d38ba7ddc0e042bf03d70e1ce9c8def50ae6e75cc472e4d2"],
+  ["Adobe_Premiere_Pro_MCP-main.zip", "e2c17fa60178c896a717958398bc53f661fb65aa6f8ed70c4030ec52a61f4911",
+    "de0fae5647b3926cc2cc7f0eae749925a23a582e418201ba8b523f9e23794de9"],
+  ["davinci-resolve-mcp-main.zip", "64ac232094843da0d38ba7ddc0e042bf03d70e1ce9c8def50ae6e75cc472e4d2",
+    "21319c656d05e3d4e83bff3d5917c7ffebdf665e3dcdf8ec3a20272ebebae3f4"],
 ] as const;
 
 function root() {
@@ -117,9 +119,10 @@ async function manageBackendsLocked(operation: "setup" | "repair" | "uninstall",
   }
 
   const directory = sourceDir ?? join(homedir(), "Downloads");
-  const bytes = archives.map(([name, hash]) => {
+  const bytes = archives.map(([name, ...hashes]) => {
     const data = readFileSync(join(directory, name));
-    if (createHash("sha256").update(data).digest("hex") !== hash) throw new Error("Archive integrity check failed for " + name);
+    const digest = createHash("sha256").update(data).digest("hex");
+    if (!hashes.some(hash => hash === digest)) throw new Error("Archive integrity check failed for " + name);
     return data;
   });
   const npm = join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
