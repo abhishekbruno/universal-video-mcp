@@ -1,10 +1,10 @@
 {
   "name": "universal-video-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0-experimental.0",
   "description": "A model-agnostic MCP bridge for Adobe Premiere Pro and DaVinci Resolve.",
   "main": "dist/cli.js",
   "scripts": {
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs tests/security/*.test.mjs tests/hardware/*.test.mjs",
     "build": "tsc",
     "prepack": "npm run build"
   },
@@ -33,6 +33,7 @@
     "install.ps1",
     "SECURITY.md",
     "npm-shrinkwrap.json",
-    "runtime"
+    "runtime",
+    "PRIVACY.md"
   ]
 }

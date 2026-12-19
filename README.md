@@ -1,75 +1,104 @@
 # Universal Video MCP
 
-Universal Video MCP lets an AI assistant inspect a Premiere Pro or DaVinci Resolve project and request approved edits through one local connection. Use an assistant that supports MCP, the protocol the assistant uses to discover and call the bridge's tools. A local model works through an MCP-compatible agent runtime.
+Universal Video MCP is a **hardware-agnostic, model-agnostic, editor-independent** Model Context Protocol (MCP) gateway for video production workflows across Adobe Premiere Pro, DaVinci Resolve Studio, and standalone media pipelines.
 
-**Development preview.** Both backend processes have passed automated checks. Native connector activation, real edits and rendered output still need verification in both editors. Version 0.2.0 is withheld.
+> **Experimental release status (`0.2.0-experimental.0`)**: Prepared locally for public experimental testing—**not production-stable** and **not yet published to npm**. Live native editing in Adobe Premiere Pro and DaVinci Resolve remains unverified pending external volunteer certification.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  A[AI assistant or local agent runtime] -->|MCP over STDIO| G[Universal Video MCP]
-  G --> P[Private Premiere MCP backend]
-  G --> R[Private Resolve MCP backend]
-  P --> C[CEP panel and ExtendScript]
-  R --> S[Resolve scripting API]
-  C --> E[Premiere Pro project]
-  S --> F[DaVinci Resolve project]
+  A[AI assistant or local agent runtime] -->|MCP over STDIO| G[Universal Video MCP Core]
+  G --> H[Hardware Discovery & Adaptive Scheduler]
+  G --> F[Optional FFmpeg Media Engine]
+  G --> P[Conditional Premiere Connector]
+  G --> R[Conditional Resolve Connector]
+  P --> C[CEP / UXP panel]
+  R --> S[Resolve Studio Scripting API]
 ```
 
-## Install the bridge and connect it to Codex
+The core package ships only `@modelcontextprotocol/sdk` and `ajv` (`0` vulnerabilities). It contains **no** commercial editors, FFmpeg binaries, GPU drivers, vendor SDKs, research repositories, or AI models.
 
-1. **Prepare Windows.** Use Windows x64, Node.js 22 or 24 with npm, and Python 3.12 x64 with the Windows Python launcher. Install the video editor you intend to use through its vendor. See [Compatibility](COMPATIBILITY.md) for connector and edition requirements.
-2. **Clone, download and build.** Run the PowerShell commands below to download both upstream ZIPs at the verified revisions. Setup checks both downloads against the [source manifest](third-party/provenance.json).
-3. **Register the gateway.** Install and sign in to Codex first. The final three commands install the backends, register the gateway, and check the registration.
+## Verification Boundaries
 
-```powershell
+| Area | Status | Notes |
+|---|---|---|
+| Core gateway, security policy, privacy mode, dynamic capability registry | **Verified (local)** | 43 automated tests passing; isolated tarball install verified |
+| Standalone media processing (built-in Y4M/WAV + optional FFmpeg) | **Verified (local)** | Real CPU lossless/lossy checks; optional FFmpeg `libx264`/`libx265`/`libsvtav1`/`aac`/`pcm` with FFprobe, PSNR, SSIM, and `libvmaf` VMAF (`vp9` skipped on pinned `win64-gpl-8.1` build) |
+| Optional hardware acceleration | **Verified (host subset)** | `h264_nvenc`, `hevc_nvenc`, `h264_qsv`, `nvdec` (`cuda` decode), and CPU fallback verified on host; `amf`, `vaapi`, `videotoolbox`, and `metal` remain unverified/unsupported on host |
+| Editor connector contracts & timeline simulations | **`SIMULATED_ONLY`** | Automated UXP v5 (`25.6+`), CEP CSXS, Resolve Studio/Free, rollback, error injection, and recovery tests |
+| Live native Adobe Premiere Pro & DaVinci Resolve editing | **Unverified** | 0 external volunteer certification reports received |
+| Cross-platform hosted CI | **Configured (pending run)** | 9 free GitHub-hosted OS/arch/Node jobs + hardened Premiere audit job |
+
+## Installation
+
+> Note: Public npm distribution under `universal-video-mcp@experimental` is **pending publication authorization**. Until published, build and test from source:
+
+```bash
 git clone https://github.com/abhishekbruno/universal-video-mcp.git
 cd universal-video-mcp
-$archives = Join-Path (Get-Location) ".audit/archives"
-New-Item -ItemType Directory -Force $archives | Out-Null
-Invoke-WebRequest "https://codeload.github.com/hetpatel-11/Adobe_Premiere_Pro_MCP/zip/66931f5eb0481dcb36633adaa244e8b9114874d0" -OutFile (Join-Path $archives "Adobe_Premiere_Pro_MCP-main.zip")
-Invoke-WebRequest "https://codeload.github.com/samuelgursky/davinci-resolve-mcp/zip/e2de84ed5354113c731495b90b2da96831beb469" -OutFile (Join-Path $archives "davinci-resolve-mcp-main.zip")
 npm ci --ignore-scripts
 npm test
-node dist/cli.js setup --archives $archives --client codex
+node dist/cli.js setup
 node dist/cli.js doctor
-codex mcp list
 ```
 
-4. **Open the editor and a disposable project.** Follow [Quickstart](QUICKSTART.md) for the Premiere connector approval or Resolve Studio local scripting setting. Keep the source checkout in place because Codex stores its absolute path.
-5. **Open a fresh Codex session.** Check that `codex mcp list` includes `universal-video-mcp`. If you already had Codex open during setup, restart it before testing. Ask: “Use Universal Video MCP to inspect my currently open video project. Tell me which editor and project you found.” Compare the response with the editor before approving an edit. Registration verifies the configuration. A successful project inspection verifies the editor connection.
+Intended public installation command once published:
 
-### Connect a different agent
+```bash
+npm install -g universal-video-mcp@experimental
+universal-video-mcp setup
+universal-video-mcp doctor
+```
 
-For Antigravity, change `--client codex` to `--client antigravity`, then reload Antigravity and check its MCP server list. For Claude Code or Gemini CLI, use `--client claude-code` or `--client gemini`. Run Claude Code setup from the directory where its project-scoped registration should live. For another MCP-capable agent, register one STDIO server with the absolute path to `node.exe` as its command and the absolute path to this checkout's `dist/cli.js` as its sole argument. The gateway starts the private editor backends as needed. See [Installation](INSTALLATION.md) for local npm packaging, repair and removal. This project has no public npm package.
+`setup` succeeds standalone without Premiere Pro, DaVinci Resolve, FFmpeg, or a dedicated GPU.
 
-### Try a prompt
+## Hardware Independence & Optional Acceleration
 
-| Example instruction | Preview status |
-|---|---|
-| Inspect the active project or list timelines | Available through reviewed inspection routes. Live editor response unverified. |
-| Import footage, create a timeline and trim the first five seconds | Requires exact operator grants and editor support. Premiere dispatch was tested with a fixture. |
-| Add a title or track and blur a face | Unsupported as a certified workflow. Individual upstream operations may require separate review. |
-| Apply a colour grade, add a transition or reduce the background music | Requires approved native operations. Live results unverified. |
-| Export the completed timeline | Approved dispatch is available. Native rendering and output verification remain blocked. |
+- Supports Intel, AMD, ARM, and Apple Silicon CPUs; NVIDIA, AMD, Intel (integrated/Arc), and Apple unified GPUs; CPU-only, multi-GPU, and virtualized environments.
+- 7 immutable-quality execution profiles: `adaptive` (default), `eco`, `balanced`, `performance`, `quality`, `cpu-only`, and `custom`.
+- Optional FFmpeg provisioning (no mandatory bundling):
 
-## Compatibility and status
+```bash
+universal-video-mcp components list
+universal-video-mcp components install ffmpeg --variant lgpl   # or --variant gpl
+universal-video-mcp components verify ffmpeg
+universal-video-mcp components remove ffmpeg
+```
 
-| Area | Evidence |
-|---|---|
-| Windows x64 setup, verification, repair and removal | Automated and isolated local verification |
-| Approval-aware tool search and dispatch | Automated tests and editor-free real backend catalog checks |
-| Premiere CEP and Resolve scripting | Connector preparation implemented. Live activation blocked on editor availability. |
-| Premiere UXP | Transcript panel staged for development. Full editing parity unsupported. |
-| Antigravity and Codex | Isolated configuration tested. Native client editing acceptance blocked. |
-| Claude Code and Gemini CLI | Configuration formats implemented. Application acceptance unverified. |
-| macOS and Linux managed setup | Unsupported in the current installer |
+See [Hardware Compatibility Matrix](docs/hardware/COMPATIBILITY_MATRIX.md) and [Acceleration Capability Matrix](docs/certification/ACCELERATION_CAPABILITY_MATRIX.md).
 
-See [Compatibility](COMPATIBILITY.md) for editor versions, Resolve Studio restrictions and other MCP clients. See [Troubleshooting](TROUBLESHOOTING.md) for connection and installation issues.
+## Supported Editors & External Testing Program
 
-## Security, provenance and roadmap
+- **Adobe Premiere Pro**: Windows & macOS (UXP `manifest_version: 5` on `25.6.0+`, or approved CEP `CSXS >= 10.0`). **Unsupported on Linux.**
+- **DaVinci Resolve Studio**: Windows, macOS, and Linux (`18.0+` with local external scripting enabled; Resolve Free is unsupported for this path).
 
-The gateway and private backends communicate locally. The AI client controls any processing outside the workstation. Project mutations require exact operator permissions, and the gateway checks the project identity before dispatch. See [Security](SECURITY.md), the [operator policy example](docs/phase-01d.md#optional-configuration) and the [verification matrix](docs/phase-01c.md).
+If you own a licensed copy of Premiere Pro or DaVinci Resolve Studio, you can run the portable certification harness without cloning the repository:
 
-Next milestones are approved native connector testing, disposable-project editing and rendering in each editor, and acceptance through two independent clients. [Preliminary skill research](research/skill-acquisition/RESEARCH_REPORT.md) is available. Skill-library implementation is gated on live bridge certification.
+```bash
+universal-video-mcp certify --status
+universal-video-mcp certify --editor premiere --output ./cert-out --confirm
+universal-video-mcp certify --editor resolve --output ./cert-out --confirm
+```
 
-The gateway is MIT-licensed. The independently sourced Premiere and Resolve integrations retain their own MIT notices. See [Third-party notices](THIRD_PARTY_NOTICES.md).
+Reports omit local paths and identifiers, are never transmitted automatically, and can be submitted via the [Premiere certification](.github/ISSUE_TEMPLATE/premiere-certification.md) or [Resolve certification](.github/ISSUE_TEMPLATE/resolve-certification.md) issue templates. See the [External Testing Program](docs/certification/EXTERNAL_TESTING_PROGRAM.md).
+
+## MCP Client Configuration
+
+Managed client registration is supported for `codex`, `antigravity`, `claude-code`, and `gemini` (with timestamped backups and rollback):
+
+```bash
+universal-video-mcp setup --client codex
+universal-video-mcp setup --client antigravity
+universal-video-mcp setup --client claude-code
+universal-video-mcp setup --client gemini
+```
+
+Any other standards-based STDIO MCP client can launch the gateway with `node <absolute-path-to-dist/cli.js>`.
+
+## Security, Privacy & Governance
+
+- Privacy mode by default: editor responses are redacted to fixed status codes; zero telemetry; hardware serials, names, hostnames, and paths are omitted from diagnostics.
+- Exact operator grants (`UVMC_EDIT_POLICY`) and project identity pins are required for project inspection and mutations.
+- Runtime JS/Python guards deny unexpected outbound DNS, socket, and fetch calls inside private backends.
+- See [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md), [COMPATIBILITY.md](COMPATIBILITY.md), [INSTALLATION.md](INSTALLATION.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSE](LICENSE) (MIT).

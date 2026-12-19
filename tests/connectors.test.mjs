@@ -16,9 +16,9 @@ test("Resolve connector requires both verified file locations in an isolated fix
     await mkdir(join(api, "Modules"), { recursive: true });
     await writeFile(executable, "");
     await writeFile(join(api, "Modules", "DaVinciResolveScript.py"), "");
-    assert.equal(resolveConnector(settings).processEnvironment, undefined);
+    assert.equal(resolveConnector(settings, "win32").processEnvironment, undefined);
     await writeFile(library, "");
-    assert.deepEqual(resolveConnector(settings).processEnvironment, {
+    assert.deepEqual(resolveConnector(settings, "win32").processEnvironment, {
       RESOLVE_SCRIPT_API: api, RESOLVE_SCRIPT_LIB: library,
     });
   } finally {

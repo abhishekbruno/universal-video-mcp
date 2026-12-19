@@ -1,15 +1,15 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { registrationEnvironment } from "./privacy.js";
 
 const execute = promisify(execFile);
 const name = "universal-video-mcp";
 const entry = fileURLToPath(new URL("./cli.js", import.meta.url));
-const settings = ["UVMC_PREMIERE_ENTRY", "UVMC_PREMIERE_EXE", "UVMC_RESOLVE_ENTRY", "UVMC_RESOLVE_EXE", "UVMC_RESOLVE_PYTHON", "UVMC_BACKEND_HOME", "UVMC_EDIT_POLICY", "UVMC_RESOLVE_SCRIPT_API", "PREMIERE_TEMP_DIR"];
 
 async function codexCommand() {
   const override = process.env.UVMC_CODEX_EXECUTABLE;
@@ -38,10 +38,7 @@ export async function manageCodex(operation: "setup" | "repair" | "uninstall") {
   const known = current?.transport?.type === "stdio" && current.transport.command === process.execPath &&
     current.transport.args?.length === 1 && current.transport.args[0] === entry;
   if (current && !known) throw new Error("A different Codex registration already uses universal-video-mcp.");
-  const environment = Object.fromEntries(settings.flatMap(key => {
-    const value = process.env[key];
-    return value ? [[key, value]] : [];
-  }));
+  const environment = registrationEnvironment();
   const currentEnvironment = current?.transport?.env ?? {};
   const sameEnvironment = Object.keys(currentEnvironment).length === Object.keys(environment).length &&
     Object.entries(environment).every(([key, value]) => currentEnvironment[key] === value);
@@ -53,7 +50,7 @@ export async function manageCodex(operation: "setup" | "repair" | "uninstall") {
   const backup = config + ".universal-video-mcp-" + randomUUID() + ".bak";
   let backedUp = false;
   try {
-    await copyFile(config, backup);
+    await writeFile(backup, await readFile(config), { flag: "wx", mode: 0o600 });
     backedUp = true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

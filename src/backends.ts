@@ -9,6 +9,8 @@ import { managedPaths } from "./managed.js";
 import { resolveConnector } from "./connectors.js";
 import { isDeepStrictEqual } from "node:util";
 import { loadGrants, matches, publicName, type Grant } from "./tool-policy.js";
+import { privateResult, privateTool } from "./privacy.js";
+import { backendArguments } from "./network.js";
 
 export const applications = ["premiere", "resolve"] as const;
 export type Application = typeof applications[number];
@@ -20,7 +22,7 @@ export function backendSpec(app: Application) {
   if (!entry || !command || !isAbsolute(entry) || !isAbsolute(command)) return undefined;
   if (!statSync(entry, { throwIfNoEntry: false })?.isFile() ||
       !statSync(command, { throwIfNoEntry: false })?.isFile()) return undefined;
-  return { command, args: [entry], cwd: dirname(entry) };
+  return { command, args: backendArguments(command, entry), cwd: dirname(entry) };
 }
 
 const routes = {
@@ -39,9 +41,9 @@ export const publicTools: Tool[] = Object.entries(routes).map(([name, route]) =>
 
 // Each reviewed input contract limits what can be forwarded even if an upstream
 // revision adds permissive properties to its advertised JSON Schema.
-const emptyInput = { type: "object", properties: {}, additionalProperties: false };
+const emptyInput = { type: "object" as const, properties: {}, additionalProperties: false };
 const sequenceInput = {
-  type: "object", properties: { sequenceId: { type: "string", minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$" } },
+  type: "object" as const, properties: { sequenceId: { type: "string", minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$" } },
   required: ["sequenceId"], additionalProperties: false,
 };
 const reviewedPremiere = new Map([
@@ -69,6 +71,7 @@ function accepts(schema: Tool["inputSchema"], args: Record<string, unknown>) {
 export class Backends {
   private active = new Map<Application, Promise<Client>>();
   private running = new Set<Client>();
+  private catalogCache = new WeakMap<Client, Tool[]>();
   private closed = false;
   private grants = loadGrants();
 
@@ -88,7 +91,7 @@ export class Backends {
       if (!grants.length || !backendSpec(app)) return [];
       const client = await this.get(app);
       const tools: Tool[] = [];
-      for await (const tool of this.catalog(client, signal)) {
+      for (const tool of await this.listCatalog(client, signal)) {
         for (const grant of grants) {
           if (grant.tool !== tool.name || !accepts(tool.inputSchema, grant.arguments)) continue;
           const name = publicName(grant);
@@ -108,16 +111,16 @@ export class Backends {
   async search(query: string, offset: number, signal?: AbortSignal) {
     const text = query.trim().toLowerCase();
     const matches = (await this.approvedCatalog(signal)).filter(tool =>
-      (tool.name + " " + (tool.description ?? "")).toLowerCase().includes(text))
+      tool.name.toLowerCase().includes(text))
       .sort((left, right) => left.name.localeCompare(right.name));
     const tools = matches.slice(offset, offset + 25);
-    return { tools, nextOffset: offset + tools.length < matches.length ? offset + tools.length : null };
+    return { tools: tools.map(tool => privateTool(tool)), nextOffset: offset + tools.length < matches.length ? offset + tools.length : null };
   }
 
   async direct(signal?: AbortSignal) {
     const names = new Set(this.grants.filter(grant => grant.direct).map(publicName));
     if (!names.size) return [];
-    return (await this.approvedCatalog(signal)).filter(tool => names.has(tool.name));
+    return (await this.approvedCatalog(signal)).filter(tool => names.has(tool.name)).map(tool => privateTool(tool));
   }
 
   async dispatchApproved(name: string, args: Record<string, unknown>, signal?: AbortSignal) {
@@ -126,13 +129,13 @@ export class Backends {
     if (!backendSpec(grant.app)) return failure("CONFIGURATION_REQUIRED", "The backend is not installed or configured.");
     try {
       const client = await this.get(grant.app);
-      for await (const tool of this.catalog(client, signal)) {
+      for (const tool of await this.listCatalog(client, signal)) {
         if (tool.name !== grant.tool) continue;
         if (!accepts(tool.inputSchema, args)) return failure("INVALID_ARGUMENTS", "Arguments violate the backend schema.");
         if (grant.project && !await this.projectMatches(grant, signal)) {
           return failure("PROJECT_MISMATCH", "The active project does not match the operator grant.");
         }
-        return await client.callTool({ name: tool.name, arguments: args }, CallToolResultSchema, { signal, timeout: 30000 });
+        return privateResult(await client.callTool({ name: tool.name, arguments: args }, CallToolResultSchema, { signal, timeout: 30000 }));
       }
       return failure("UNSUPPORTED_CAPABILITY", "The backend does not advertise this operation.");
     } catch {
@@ -141,9 +144,13 @@ export class Backends {
   }
 
   private async projectMatches(grant: Grant, signal?: AbortSignal) {
-    const result = await this.invoke(grant.app + "_get_active_project", signal);
+    const result = await this.invokeRaw(grant.app + "_get_active_project", signal);
+    return this.matchesProject(result, grant);
+  }
+
+  private matchesProject(result: Awaited<ReturnType<Backends["invokeRaw"]>>, grant: Grant) {
     const body = result.structuredContent as Record<string, unknown> | undefined;
-    return !result.isError && body && Object.entries(grant.project ?? {}).every(([key, value]) =>
+    return !result.isError && body && body.success !== false && !body.error && Object.entries(grant.project ?? {}).every(([key, value]) =>
       Object.hasOwn(body, key) && isDeepStrictEqual(body[key], value));
   }
 
@@ -157,15 +164,16 @@ export class Backends {
         ? { PREMIERE_MCP_TOOLSET: "full", PREMIERE_MCP_UPDATE_CHECK: "0",
             ...(process.env.PREMIERE_TEMP_DIR ? { PREMIERE_TEMP_DIR: process.env.PREMIERE_TEMP_DIR } : {}) }
         : { DAVINCI_RESOLVE_MCP_UPDATE_CHECK: "0",
-            ...(process.platform === "win32" ? resolveConnector().processEnvironment : undefined) },
+            ...(resolveConnector().processEnvironment ?? {}) },
     });
     // Drain upstream diagnostics without forwarding potentially sensitive paths.
     transport.stderr?.on("data", () => {});
-    const client = new Client({ name: "universal-video-mcp", version: "0.1.0" });
+    const client = new Client({ name: "universal-video-mcp", version: "0.2.0-experimental.0" });
     this.running.add(client);
     client.onclose = () => {
       this.running.delete(client);
       this.active.delete(app);
+      this.catalogCache.delete(client);
     };
     try {
       await client.connect(transport, { timeout: 8000 });
@@ -202,12 +210,23 @@ export class Backends {
     }
   }
 
+  private async listCatalog(client: Client, signal?: AbortSignal): Promise<Tool[]> {
+    const cached = this.catalogCache.get(client);
+    if (cached) return cached;
+    const collected: Tool[] = [];
+    for await (const tool of this.catalog(client, signal)) {
+      collected.push(tool);
+    }
+    this.catalogCache.set(client, collected);
+    return collected;
+  }
+
   async discover(signal?: AbortSignal): Promise<Tool[]> {
     if (!backendSpec("premiere")) return [];
     const tools = new Map<string, Tool>();
     try {
       const client = await this.get("premiere");
-      for await (const tool of this.catalog(client, signal)) {
+      for (const tool of await this.listCatalog(client, signal)) {
         if (!reviewedPremiere.has(tool.name)) continue;
         const name = "premiere_" + tool.name;
         tools.set(name, {
@@ -219,7 +238,7 @@ export class Backends {
     } catch {
       return [];
     }
-    return [...tools.values()];
+    return [...tools.values()].map(tool => privateTool(tool, reviewedPremiere.get(tool.name.slice(9))));
   }
 
   async invokeDiscovered(name: string, args: Record<string, unknown>, signal?: AbortSignal) {
@@ -230,10 +249,18 @@ export class Backends {
     if (!backendSpec("premiere")) return failure("CONFIGURATION_REQUIRED", "Configure the reviewed Premiere backend.");
     try {
       const client = await this.get("premiere");
-      for await (const tool of this.catalog(client, signal)) {
+      for (const tool of await this.listCatalog(client, signal)) {
         if (tool.name !== upstream) continue;
         if (!accepts(tool.inputSchema, args)) return failure("INVALID_ARGUMENTS", "Arguments violate the backend schema.");
-        return await client.callTool({ name: upstream, arguments: args }, CallToolResultSchema, { signal, timeout: 12000 });
+        if (!upstream.startsWith("list_available_")) {
+          const projects = this.grants.filter(grant => grant.app === "premiere" && grant.project);
+          if (!projects.length) return failure("PERMISSION_DENIED", "Project inspection requires an operator grant.");
+          const active = await this.invokeRaw("premiere_get_active_project", signal);
+          if (!projects.some(grant => this.matchesProject(active, grant))) {
+            return failure("PROJECT_MISMATCH", "The active project does not match an operator grant.");
+          }
+        }
+        return privateResult(await client.callTool({ name: upstream, arguments: args }, CallToolResultSchema, { signal, timeout: 12000 }));
       }
       return failure("UNSUPPORTED_CAPABILITY", "The backend does not advertise this operation.");
     } catch {
@@ -244,12 +271,24 @@ export class Backends {
   async invoke(name: string, signal?: AbortSignal) {
     if (!Object.hasOwn(routes, name)) return failure("UNSUPPORTED_CAPABILITY", "No reviewed route exists for that operation.");
     const route = routes[name as keyof typeof routes];
+    const projects = this.grants.filter(grant => grant.app === route.app && grant.project);
+    if (!projects.length) return failure("PERMISSION_DENIED", "Project inspection requires an operator grant.");
+    const active = await this.invokeRaw(route.app + "_get_active_project", signal);
+    if (!projects.some(grant => this.matchesProject(active, grant))) {
+      return failure("PROJECT_MISMATCH", "The active project does not match an operator grant.");
+    }
+    return privateResult(name.endsWith("_get_active_project") ? active : await this.invokeRaw(name, signal));
+  }
+
+  private async invokeRaw(name: string, signal?: AbortSignal) {
+    if (!Object.hasOwn(routes, name)) return failure("UNSUPPORTED_CAPABILITY", "No reviewed route exists for that operation.");
+    const route = routes[name as keyof typeof routes];
     if (!backendSpec(route.app)) return failure("CONFIGURATION_REQUIRED", "Configure the reviewed backend entry and runtime.");
     try {
       const client = await this.get(route.app);
       const options = { signal, timeout: 12000 };
       let tool: Tool | undefined;
-      for await (const candidate of this.catalog(client, signal)) {
+      for (const candidate of await this.listCatalog(client, signal)) {
         if (candidate.name !== route.upstream) continue;
         tool = candidate;
         break;

@@ -10,9 +10,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 }));
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   if (params.name === "get_project_info") process.exit(3);
+  const result = { ...params.arguments, ok: true, id: "synthetic-project" };
   return {
-    content: [{ type: "text", text: JSON.stringify(params.arguments) }],
-    structuredContent: params.arguments,
+    content: [{ type: "text", text: JSON.stringify(result) }],
+    structuredContent: result,
   };
 });
 await server.connect(new StdioServerTransport());

@@ -74,12 +74,13 @@ test("operator-approved editing is searchable, exact and project-bound", async (
     const offsetSearch = await call("bridge_search_tools", { query: "trim", offset: 1 });
     assert.deepEqual(offsetSearch.structuredContent.tools, []);
     assert.equal((await call("bridge_search_tools", { query: "trim", offset: -1 })).structuredContent.code, "INVALID_ARGUMENTS");
-    assert.deepEqual((await call("premiere_create_project", create)).structuredContent.args, create);
+    assert.deepEqual((await call("premiere_create_project", create)).structuredContent.code, "BACKEND_REPORTED_SUCCESS");
     assert.equal((await call("premiere_create_project", { ...create, location: "D:/other" })).structuredContent.code, "PERMISSION_DENIED");
-    assert.deepEqual((await call("bridge_call_tool", { name: "premiere_trim_clip", arguments: trim })).structuredContent.args, trim);
+    assert.deepEqual((await call("bridge_call_tool", { name: "premiere_trim_clip", arguments: trim })).structuredContent.code, "BACKEND_REPORTED_SUCCESS");
     for (const [name, args] of edits) {
       const result = await call("bridge_call_tool", { name: "premiere_" + name, arguments: args });
-      assert.deepEqual(result.structuredContent.args, args, name);
+      assert.equal(result.structuredContent.code, "BACKEND_REPORTED_SUCCESS", name);
+      assert.equal(Object.hasOwn(result.structuredContent, "args"), false);
     }
     const resolve = await call("bridge_call_tool", { name: "resolve_media_pool_import_media", arguments: { action: "import_media", params: { paths: ["D:/test/test.mov"] } } });
     assert.equal(resolve.structuredContent.code, "PROJECT_MISMATCH");

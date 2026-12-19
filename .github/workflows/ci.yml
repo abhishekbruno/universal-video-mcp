@@ -1,22 +1,112 @@
-name: Preview CI
+name: Cross-Platform Package CI
 on:
+  workflow_dispatch:
   push:
   pull_request:
 permissions:
   contents: read
 jobs:
   gateway:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            node-version: 22
+          - os: windows-latest
+            node-version: 24
+          - os: windows-11-arm
+            node-version: 24
+          - os: ubuntu-latest
+            node-version: 22
+          - os: ubuntu-latest
+            node-version: 24
+          - os: ubuntu-24.04-arm
+            node-version: 24
+          - os: macos-latest
+            node-version: 22
+          - os: macos-latest
+            node-version: 24
+          - os: macos-15-intel
+            node-version: 24
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --omit=dev
+      - name: Package and verify isolated global installation
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { execFileSync } from "node:child_process";
+            import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+            import { tmpdir } from "node:os";
+            import { join } from "node:path";
+
+            const isWin = process.platform === "win32";
+            const npmCmd = isWin ? "npm.cmd" : "npm";
+            const opts = (extra = {}) => ({ encoding: "utf8", shell: isWin, ...extra });
+            const root = mkdtempSync(join(tmpdir(), "uvmc-ci-"));
+            const packDir = join(root, "pack");
+            const prefixDir = join(root, "prefix");
+            const emptyDir = join(root, "empty");
+            const fakeHome = join(root, "home");
+            const backendHome = join(root, "backends");
+            try {
+              execFileSync(npmCmd, ["pack", "--pack-destination", packDir], opts());
+              const tgz = readdirSync(packDir).find(f => f.startsWith("universal-video-mcp-") && f.endsWith(".tgz"));
+              assert.ok(tgz, "Expected packed tarball");
+              const archive = join(packDir, tgz);
+              execFileSync(npmCmd, ["install", "-g", "--ignore-scripts", "--prefix", prefixDir, archive], opts());
+              const bin = isWin ? join(prefixDir, "universal-video-mcp.cmd") : join(prefixDir, "bin", "universal-video-mcp");
+              assert.ok(existsSync(bin), "Expected installed CLI binary");
+              const env = { ...process.env, UVMC_BACKEND_HOME: backendHome, HOME: fakeHome, USERPROFILE: fakeHome };
+              const runBin = (...args) => execFileSync(bin, args, opts({ cwd: emptyDir, env }));
+
+              assert.equal(runBin("--version").trim(), "0.2.0-experimental.0");
+              assert.match(runBin("--help"), /universal-video-mcp/);
+              const setupOut = JSON.parse(runBin("setup"));
+              assert.equal(setupOut.status, "READY_STANDALONE");
+              assert.ok(["standalone", "media-enabled"].includes(setupOut.mode));
+              const doctorOut = JSON.parse(runBin("doctor"));
+              assert.ok(doctorOut.hardware && doctorOut.capabilities);
+              const hwOut = JSON.parse(runBin("hardware"));
+              assert.equal(hwOut.capability.privacy.telemetryEnabled, false);
+              const compOut = JSON.parse(runBin("components", "list"));
+              assert.equal(compOut.corePackageIncludesFfmpegBinaries, false);
+              const benchOut = JSON.parse(runBin("benchmark", "--profile", "cpu-only"));
+              assert.equal(benchOut.metrics.resourceRecovery.recovered, true);
+              const certOut = JSON.parse(runBin("certify", "--status"));
+              assert.equal(certOut.externalReportsReceived, 0);
+
+              let failedAsExpected = false;
+              try {
+                execFileSync(bin, ["setup", "--archives", emptyDir], opts({ cwd: emptyDir, env, stdio: "pipe" }));
+              } catch {
+                failedAsExpected = true;
+              }
+              assert.equal(failedAsExpected, true, "Expected setup --archives with empty dir to fail closed");
+
+              execFileSync(npmCmd, ["uninstall", "-g", "--prefix", prefixDir, "universal-video-mcp"], opts());
+              assert.equal(existsSync(bin), false, "Expected uninstalled binary to be removed");
+            } finally {
+              rmSync(root, { recursive: true, force: true });
+            }
+          '
+
+  premiere-dependency-audit:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm test
-      - run: npm audit --omit=dev
-      - name: Audit managed Premiere packages
+      - name: Audit hardened managed Premiere packages
         shell: pwsh
         run: |
           $auditDir = Join-Path $env:RUNNER_TEMP 'premiere-dependencies'
@@ -25,16 +115,3 @@ jobs:
           Copy-Item runtime/premiere-package-lock.json (Join-Path $auditDir 'package-lock.json')
           npm audit --prefix $auditDir
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Package and test an isolated installation
-        shell: pwsh
-        run: |
-          npm pack
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $archive = (Resolve-Path ./universal-video-mcp-0.1.0.tgz).Path
-          $prefix = Join-Path $env:RUNNER_TEMP 'universal-video-mcp-test'
-          npm install -g --ignore-scripts --prefix $prefix $archive
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & (Join-Path $prefix 'universal-video-mcp.cmd') doctor
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm uninstall -g --prefix $prefix universal-video-mcp
-          exit $LASTEXITCODE

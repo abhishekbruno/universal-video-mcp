@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { registrationEnvironment } from "./privacy.js";
 
 const name = "universal-video-mcp";
 const entry = fileURLToPath(new URL("./cli.js", import.meta.url));
@@ -50,10 +51,7 @@ export async function manageJsonClient(client: JsonClient, operation: "setup" | 
   if (current !== undefined && !owned) throw new Error("A different MCP client registration already uses universal-video-mcp.");
   if (operation === "uninstall" && !owned) return { changed: false, registered: false };
 
-  const env = Object.fromEntries(["UVMC_PREMIERE_ENTRY", "UVMC_PREMIERE_EXE", "UVMC_RESOLVE_ENTRY",
-    "UVMC_RESOLVE_PYTHON", "UVMC_RESOLVE_EXE", "UVMC_BACKEND_HOME", "UVMC_EDIT_POLICY",
-    "UVMC_RESOLVE_SCRIPT_API", "PREMIERE_TEMP_DIR"]
-    .flatMap(key => process.env[key] ? [[key, process.env[key]]] : []));
+  const env = registrationEnvironment();
   let next: unknown = {
     ...(owned ? current : {}),
     ...(client === "claude-code" ? { type: "stdio" } : {}),

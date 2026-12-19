@@ -1,12 +1,12 @@
 {
-  "name": "uni-bridge",
-  "version": "1.0.0",
+  "name": "universal-video-mcp",
+  "version": "0.2.0-experimental.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "uni-bridge",
-      "version": "1.0.0",
+      "name": "universal-video-mcp",
+      "version": "0.2.0-experimental.0",
       "license": "MIT",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.32.3",

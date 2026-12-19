@@ -23,3 +23,7 @@ __pycache__/
 *.zip
 *.pem
 *.key
+.npmrc
+*.bak
+*.tmp
+diagnostics-*.json

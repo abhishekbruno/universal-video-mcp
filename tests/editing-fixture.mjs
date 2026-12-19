@@ -14,7 +14,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 }));
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const result = params.name === "get_project_info" ? { path: "D:/test/approved.prproj" } :
-    params.name === "project_manager" ? { id: "other" } : { args: params.arguments };
+    params.name === "project_manager" ? { id: "other" } : { ok: true, args: params.arguments };
   return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 });
 await server.connect(new StdioServerTransport());

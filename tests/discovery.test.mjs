@@ -17,7 +17,7 @@ test("discovered Premiere tools preserve their schema and block arbitrary operat
     assert.deepEqual(tool.inputSchema.required, ["sequenceId"]);
     assert.equal(tools.some(entry => /execute_extendscript/.test(entry.name)), false);
     const call = (name, args) => client.callTool({ name, arguments: args });
-    assert.deepEqual((await call(tool.name, { sequenceId: "sequence-123" })).structuredContent, { sequenceId: "sequence-123" });
+    assert.equal((await call(tool.name, { sequenceId: "sequence-123" })).structuredContent.code, "PERMISSION_DENIED");
     assert.equal((await call(tool.name, { sequenceId: "../project" })).structuredContent.code, "INVALID_ARGUMENTS");
     assert.equal((await call(tool.name, { sequenceId: "sequence-123", script: "test" })).structuredContent.code, "INVALID_ARGUMENTS");
     assert.equal((await call("premiere_execute_extendscript", {})).structuredContent.code, "UNSUPPORTED_CAPABILITY");

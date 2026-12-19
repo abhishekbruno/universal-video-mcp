@@ -24,6 +24,14 @@ const resolveActions: Record<string, string[]> = {
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
+function localArguments(value: unknown): boolean {
+  if (typeof value === "string") {
+    return !/(?:[a-z][a-z\d+.-]*:\/\/)|^\s*[\\/]{2}|(?:^|[\\/])\.\.(?:[\\/]|$)|[\x00-\x1f]/i.test(value);
+  }
+  if (Array.isArray(value)) return value.every(localArguments);
+  return !object(value) || Object.values(value).every(localArguments);
+}
+
 export function loadGrants(): Grant[] {
   const path = process.env.UVMC_EDIT_POLICY;
   if (!path) return [];
@@ -33,7 +41,7 @@ export function loadGrants(): Grant[] {
   for (const grant of policy) {
     if (!object(grant) || (grant.app !== "premiere" && grant.app !== "resolve") ||
         typeof grant.tool !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(grant.tool) ||
-        unsafeName.test(grant.tool) || !object(grant.arguments) ||
+        unsafeName.test(grant.tool) || !object(grant.arguments) || !localArguments(grant.arguments) ||
         (grant.direct !== undefined && typeof grant.direct !== "boolean") ||
         (grant.project !== undefined && !object(grant.project))) {
       throw new Error("Invalid or excluded tool policy grant.");

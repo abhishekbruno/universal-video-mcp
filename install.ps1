@@ -8,7 +8,7 @@ $version = & node --version
 if ($LASTEXITCODE -ne 0 -or $version -notmatch '^v(22|24)\.') {
     throw 'Install Node.js 22 or 24 LTS before installing this preview.'
 }
-& npm.cmd install --global --ignore-scripts $archive
+& npm.cmd install --global --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/ $archive *> $null
 if ($LASTEXITCODE -ne 0) { throw 'npm installation failed.' }
 if ($Archives) {
     & universal-video-mcp.cmd setup --archives $Archives

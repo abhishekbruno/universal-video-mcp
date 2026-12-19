@@ -1,5 +1,7 @@
-# Security model
+# Security
 
-The default gateway exposes reviewed inspections. An optional operator policy can activate additional routes, including editing. An activated call must match the entire approved argument object and validate against the backend's current schema. Resolve compound actions require a dedicated policy entry. Generic invocation and scripting are excluded. The SDK launches backend executables without a shell and communicates over child STDIO. Upstream stderr is withheld from MCP responses. Native connector communication remains the upstream implementation's responsibility.
+See [Privacy](PRIVACY.md) and the [publication security checklist](docs/security/PUBLICATION_SECURITY_CHECKLIST.md) before testing data from real projects or sharing a build.
 
-Use verified managed runtimes or entry points from reviewed installations. Backends execute with the gateway user's privileges and can disclose project metadata to the configured client. The operator authorizes file paths through exact arguments. Project identity is checked before an existing-project mutation, with a race between the identity read and native dispatch. There is no OS-level sandbox or native transaction lock. Keep the policy and backend directories outside agent-writable locations. Review the [Phase 01C verification report](docs/phase-01c.md) for release and certification limits.
+The gateway uses private STDIO backends, fixed status summaries, and project identity checks for approved operations. Keep policy and backend directories under operator control. An editor can change native state between identity verification and dispatch. Treat permission and network checks as defense in depth.
+
+Use disposable media and projects for reproduction. Remove credentials, project data, and absolute paths before submitting a report. If a credential may already have been disclosed, revoke or rotate it through its issuer before sharing diagnostics. Use the repository's private vulnerability-reporting feature where available.

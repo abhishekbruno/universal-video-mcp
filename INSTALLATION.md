@@ -35,4 +35,4 @@ After the tests build the gateway, run `node dist/cli.js setup --archives C:/pat
 - Rebuild or reinstall the local package from the reviewed revision. Run `universal-video-mcp repair --archives C:/path/to/archives` to replace the managed backend generation after startup checks.
 - Run `universal-video-mcp repair --client codex` or substitute the selected client to restore registration.
 - Run `universal-video-mcp uninstall --client codex` or substitute the selected client. Then run `universal-video-mcp uninstall` to remove the active managed backend generation, and `npm uninstall -g universal-video-mcp` to remove the package.
-- For Antigravity, Claude Code or Gemini CLI, run `universal-video-mcp rollback --client antigravity --backup <file>`, substituting the relevant client, to restore the previous gateway entry from a setup backup.
+- For Antigravity, Claude Code or Gemini CLI, select a gateway-created `.bak` file in the client config directory and run `universal-video-mcp rollback --client antigravity --backup <file>`, substituting the relevant client. The setup summary reports whether it created a backup and withholds its local path.

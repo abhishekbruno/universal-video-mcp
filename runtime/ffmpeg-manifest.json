@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0",
+  "source": "https://github.com/BtbN/FFmpeg-Builds/releases",
+  "releaseTag": "autobuild-2026-12-18-12-47",
+  "ffmpegVersion": "n8.1.4-43-gfc652537fd",
+  "checksumsFileUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/checksums.sha256",
+  "variants": {
+    "lgpl": {
+      "license": "LGPL-2.1-or-later",
+      "description": "LGPL-compatible FFmpeg build omitting GPL-only libraries such as libx264 and libx265."
+    },
+    "gpl": {
+      "license": "GPL-3.0-or-later",
+      "description": "GPL FFmpeg build including libx264, libx265, and additional open-source codecs."
+    }
+  },
+  "artifacts": {
+    "win32-x64-lgpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-win64-lgpl-8.1.zip",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-win64-lgpl-8.1.zip",
+      "sha256": "fa36f40b5a98ebe2ad825949600eede70ea70045f95dc0f5c389171b14400030",
+      "format": "zip",
+      "variant": "lgpl",
+      "license": "LGPL-2.1-or-later"
+    },
+    "win32-x64-gpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1.zip",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1.zip",
+      "sha256": "f7127b252fbcc3459b98633a28f674afd6ba5501ce30e16e3cedb47890dabc30",
+      "format": "zip",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later"
+    },
+    "win32-arm64-lgpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-winarm64-lgpl-8.1.zip",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-winarm64-lgpl-8.1.zip",
+      "sha256": "a3e416a6770c05df6233336d569066c9a3daf7421e445fbffb534064543295bd",
+      "format": "zip",
+      "variant": "lgpl",
+      "license": "LGPL-2.1-or-later"
+    },
+    "win32-arm64-gpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-winarm64-gpl-8.1.zip",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-winarm64-gpl-8.1.zip",
+      "sha256": "d4625601ed67b10d149ed6bb86d82d6ceb616d27ae2830fd6af3e952222d9e83",
+      "format": "zip",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later"
+    },
+    "linux-x64-lgpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-linux64-lgpl-8.1.tar.xz",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-linux64-lgpl-8.1.tar.xz",
+      "sha256": "ed541c21d5b93e18357e8b445e5f23e1e55981c6ad9ccc69ccde652acd523bbf",
+      "format": "tar.xz",
+      "variant": "lgpl",
+      "license": "LGPL-2.1-or-later"
+    },
+    "linux-x64-gpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-linux64-gpl-8.1.tar.xz",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-linux64-gpl-8.1.tar.xz",
+      "sha256": "268c09feb9b8ce794f5d4321a8623de1859f8ab1547a0bdeb70673a080654c6a",
+      "format": "tar.xz",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later"
+    },
+    "linux-arm64-lgpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-linuxarm64-lgpl-8.1.tar.xz",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-linuxarm64-lgpl-8.1.tar.xz",
+      "sha256": "c27e61bb131c7031134427e80516a16feb5ab5674374574e69fb3de297cde42d",
+      "format": "tar.xz",
+      "variant": "lgpl",
+      "license": "LGPL-2.1-or-later"
+    },
+    "linux-arm64-gpl": {
+      "filename": "ffmpeg-n8.1.4-43-gfc652537fd-linuxarm64-gpl-8.1.tar.xz",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n8.1.4-43-gfc652537fd-linuxarm64-gpl-8.1.tar.xz",
+      "sha256": "f36fede0cdd6c5cd08db0f30fa1c833bf188fa15ee8d1b2da3572de0af6c432c",
+      "format": "tar.xz",
+      "variant": "gpl",
+      "license": "GPL-3.0-or-later"
+    }
+  },
+  "macosGuidance": "BtbN/FFmpeg-Builds publishes Windows and Linux builds. On macOS, use an authorized existing installation (e.g., Homebrew ffmpeg or operator UVMC_FFMPEG_PATH / UVMC_FFPROBE_PATH) or supply a verified offline archive with --archive and --sha256."
+}
