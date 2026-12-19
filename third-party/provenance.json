@@ -1,0 +1,21 @@
+{
+  "acquired": "2026-12-19",
+  "components": [
+    {
+      "repository": "https://github.com/hetpatel-11/Adobe_Premiere_Pro_MCP.git",
+      "branch": "main",
+      "commit": "66931f5eb0481dcb36633adaa244e8b9114874d0",
+      "archiveSha256": "e2c17fa60178c896a717958398bc53f661fb65aa6f8ed70c4030ec52a61f4911",
+      "license": "MIT",
+      "use": "External backend contract reference"
+    },
+    {
+      "repository": "https://github.com/samuelgursky/davinci-resolve-mcp.git",
+      "branch": "main",
+      "commit": "e2de84ed5354113c731495b90b2da96831beb469",
+      "archiveSha256": "64ac232094843da0d38ba7ddc0e042bf03d70e1ce9c8def50ae6e75cc472e4d2",
+      "license": "MIT",
+      "use": "External backend contract reference"
+    }
+  ]
+}

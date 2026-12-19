@@ -1,0 +1,40 @@
+name: Preview CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gateway:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --omit=dev
+      - name: Audit managed Premiere packages
+        shell: pwsh
+        run: |
+          $auditDir = Join-Path $env:RUNNER_TEMP 'premiere-dependencies'
+          New-Item -ItemType Directory -Path $auditDir | Out-Null
+          Copy-Item runtime/premiere-package.json (Join-Path $auditDir 'package.json')
+          Copy-Item runtime/premiere-package-lock.json (Join-Path $auditDir 'package-lock.json')
+          npm audit --prefix $auditDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package and test an isolated installation
+        shell: pwsh
+        run: |
+          npm pack
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archive = (Resolve-Path ./universal-video-mcp-0.1.0.tgz).Path
+          $prefix = Join-Path $env:RUNNER_TEMP 'universal-video-mcp-test'
+          npm install -g --ignore-scripts --prefix $prefix $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $prefix 'universal-video-mcp.cmd') doctor
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm uninstall -g --prefix $prefix universal-video-mcp
+          exit $LASTEXITCODE

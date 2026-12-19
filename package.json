@@ -1,0 +1,38 @@
+{
+  "name": "universal-video-mcp",
+  "version": "0.1.0",
+  "description": "A model-agnostic MCP bridge for Adobe Premiere Pro and DaVinci Resolve.",
+  "main": "dist/cli.js",
+  "scripts": {
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "build": "tsc",
+    "prepack": "npm run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  },
+  "bin": {
+    "universal-video-mcp": "dist/cli.js"
+  },
+  "engines": {
+    "node": "^22.0.0 || ^24.0.0"
+  },
+  "files": [
+    "dist",
+    "third-party",
+    "docs",
+    "install.ps1",
+    "SECURITY.md",
+    "npm-shrinkwrap.json",
+    "runtime"
+  ]
+}

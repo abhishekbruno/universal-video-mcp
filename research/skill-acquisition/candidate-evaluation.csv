@@ -1,0 +1,11 @@
+Candidate,Accuracy /25,Relevance /20,Practice /15,API /15,Security /10,Maintenance /10,License /5,Total /100
+Adobe Premiere UXP,25,20,14,15,10,10,3,97
+Resolve training and manual,25,20,14,13,10,10,3,95
+Resolve MCP source,23,20,14,14,8,9,5,93
+Adobe CEP samples,23,19,13,14,9,6,3,87
+Agent Skills specification,25,18,9,12,10,9,4,87
+OpenTimelineIO,24,17,13,10,9,9,5,87
+FFmpeg,24,16,13,9,8,9,3,82
+OpenCV,24,14,12,7,8,9,5,79
+Premiere Claude Bridge,18,17,13,9,6,7,5,75
+Blender Video Sequencer,23,12,12,5,9,9,4,74
